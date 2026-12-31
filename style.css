@@ -630,3 +630,138 @@ section {
         font-size: 12px;
     }
 }
+
+/* Readability and wider dashboard improvements */
+
+/* Use more of the available laptop screen */
+main {
+    width: 96%;
+    max-width: 1600px;
+    padding: 0 12px;
+}
+
+/* Slightly improve general readability */
+body {
+    font-size: 16px;
+    line-height: 1.7;
+}
+
+/* Main section headings */
+.intro h2 {
+    font-size: 29px;
+}
+
+.chart-section h2,
+.story-section h2,
+.warnings-section h2,
+.method-section h2,
+.margin-chart-section h2 {
+    font-size: 23px;
+}
+
+/* Metric card text */
+.metric-card p {
+    font-size: 15px;
+}
+
+.metric-card span {
+    font-size: 13px;
+}
+
+/* Descriptions and supporting information */
+.chart-section > p,
+.warnings-section > p,
+.margin-chart-section > p {
+    font-size: 15px;
+}
+
+.insight-card p {
+    font-size: 14px;
+}
+
+.insight-card h3 {
+    font-size: 18px;
+}
+
+.overall-takeaway {
+    font-size: 15px;
+}
+
+/* Company events */
+.event-date {
+    font-size: 14px;
+}
+
+.event-content h3 {
+    font-size: 17px;
+}
+
+.event-content p {
+    font-size: 15px;
+}
+
+.event-type {
+    font-size: 12px;
+}
+
+/* Audit information */
+.audit-summary {
+    font-size: 15px;
+}
+
+.audit-card h3 {
+    font-size: 17px;
+}
+
+.audit-card p {
+    font-size: 14px;
+}
+
+.audit-label {
+    font-size: 12px;
+}
+
+/* Performance cards */
+.performance-card p {
+    font-size: 14px;
+}
+
+.performance-card span {
+    font-size: 13px;
+}
+
+/* Navigation */
+.report-nav a {
+    font-size: 14px;
+}
+
+/* Preserve mobile layout */
+@media (max-width: 700px) {
+    main {
+        width: 100%;
+        padding: 0 16px;
+    }
+
+    .intro h2 {
+        font-size: 24px;
+    }
+
+    .report-nav a {
+        font-size: 12px;
+    }
+}
+/* Final small readability adjustment */
+body {
+    font-size: 16px;
+}
+
+.intro p,
+.insight-card p,
+.event-content p,
+.audit-card p,
+.chart-section p,
+.warnings-section p,
+.overall-takeaway {
+    font-size: 15px;
+    line-height: 1.7;
+}

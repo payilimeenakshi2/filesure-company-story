@@ -223,7 +223,7 @@ function findWarnings(financials, filings, duplicates) {
     return warnings;
 }
 
-// Main data loading function.
+// Main load function
 async function loadCompanyData() {
     try {
         const response = await fetch(DATA_URL);
@@ -234,10 +234,120 @@ async function loadCompanyData() {
 
         const data = await response.json();
 
+        // Validate the overall input structure.
+        if (!data || typeof data !== "object" || Array.isArray(data)) {
+            throw new Error("The input file must contain a valid JSON object.");
+        }
+
         if (!Array.isArray(data.filings)) {
             throw new Error("The filings data is not in the expected format.");
         }
 
+        // Validate company information.
+        if (
+            typeof data.company !== "string" ||
+            !data.company.trim()
+        ) {
+            throw new Error("Company name is missing or invalid.");
+        }
+
+        // Validate individual filing records.
+        const invalidIndex = data.filings.findIndex(filing => {
+
+            if (
+                !filing ||
+                typeof filing !== "object" ||
+                Array.isArray(filing) ||
+                typeof filing.id !== "string" ||
+                !filing.id.trim() ||
+                typeof filing.form !== "string" ||
+                !filing.form.trim() ||
+                typeof filing.filed !== "string" ||
+                !parseDate(filing.filed)
+            ) {
+                return true;
+            }
+
+            // Validate financial account records.
+            if (filing.form === "Accounts") {
+                return (
+                    typeof filing.financial_year !== "string" ||
+                    !/^\d{4}-\d{2}$/.test(filing.financial_year) ||
+                    typeof filing.revenue !== "number" ||
+                    !Number.isFinite(filing.revenue) ||
+                    typeof filing.profit !== "number" ||
+                    !Number.isFinite(filing.profit) ||
+                    typeof filing.unit !== "string" ||
+                    !["rupees", "lakhs", "crores"].includes(
+                        filing.unit.toLowerCase()
+                    )
+                );
+            }
+
+            return false;
+        });
+
+        if (invalidIndex !== -1) {
+            throw new Error(
+                `Invalid filing record at position ${invalidIndex + 1}.`
+            );
+        }
+
+        // Handle empty input separately.
+        if (data.filings.length === 0) {
+            const emptyMessage =
+                "No filing records are available. Please provide company filing data to generate the report.";
+
+            document.getElementById("company-summary").textContent =
+                emptyMessage;
+
+            document.getElementById("executive-summary").textContent =
+                "Company insights cannot be generated without filing records.";
+
+            document.getElementById("overall-takeaway").textContent =
+                "No financial information is available to analyse.";
+
+            document.getElementById("latest-revenue").textContent = "—";
+            document.getElementById("latest-profit").textContent = "—";
+            document.getElementById("filing-count").textContent = "0";
+
+            document.getElementById("profit-margin").textContent = "—";
+            document.getElementById("profitable-years").textContent = "—";
+            document.getElementById("highest-revenue").textContent = "—";
+
+            document.getElementById("highest-revenue-year").textContent =
+                "No financial year available";
+
+            document.getElementById("yearly-story").textContent =
+                "No financial years are available.";
+
+            document.getElementById("company-events").textContent =
+                "No company events are available.";
+
+            document.getElementById("audit-summary").textContent =
+                "No source records were provided, so no audit checks could be performed.";
+
+            document.getElementById("audit-details").textContent =
+                "Audit findings will appear when filing records are provided.";
+
+            document.getElementById("warnings-list").textContent =
+                "No warnings can be assessed without filing records.";
+
+            document.getElementById("financial-chart").style.display = "none";
+            document.getElementById("profit-margin-chart").style.display = "none";
+
+            console.warn("No filing records found.");
+
+            return {
+                company: data.company,
+                filings: [],
+                duplicates: [],
+                financials: [],
+                warnings: []
+            };
+        }
+
+        // Process valid filing records.
         const { unique, duplicates } = removeDuplicates(data.filings);
 
         const financials = prepareFinancials(unique);
@@ -248,6 +358,7 @@ async function loadCompanyData() {
             duplicates
         );
 
+        // Log processing results for debugging.
         console.log("Company:", data.company);
         console.log("Total filings:", data.filings.length);
         console.log("Unique filings:", unique.length);
@@ -255,6 +366,7 @@ async function loadCompanyData() {
         console.log("Financial data:", financials);
         console.log("Data quality warnings:", warnings);
 
+        // Render the dashboard.
         renderDashboard(
             data.company,
             financials,
@@ -263,9 +375,15 @@ async function loadCompanyData() {
         );
 
         renderExecutiveSummary(financials);
-        // Render company events using deduplicated filing records.
         renderCompanyEvents(unique);
-        renderAuditTrail(data.filings, unique, duplicates, financials);
+
+        renderAuditTrail(
+            data.filings,
+            unique,
+            duplicates,
+            financials
+        );
+
         renderPerformanceInsights(financials);
         renderProfitMarginChart(financials);
 
@@ -280,12 +398,49 @@ async function loadCompanyData() {
     } catch (error) {
         console.error("Error loading company data:", error);
 
-        const summary = document.getElementById("company-summary");
-        if (summary) {
-            summary.textContent = "Unable to load company data. Please refresh and try again.";
-        }
+        const errorMessage =
+            "Unable to load company data. Please check the input file and try again.";
+
+        document.getElementById("company-summary").textContent =
+            errorMessage;
+
+        document.getElementById("executive-summary").textContent =
+            "Company insights cannot be generated because the input data could not be loaded.";
+
+        document.getElementById("overall-takeaway").textContent =
+            "Please correct the input file and refresh the page.";
+
+        document.getElementById("latest-revenue").textContent = "—";
+        document.getElementById("latest-profit").textContent = "—";
+        document.getElementById("filing-count").textContent = "—";
+
+        document.getElementById("profit-margin").textContent = "—";
+        document.getElementById("profitable-years").textContent = "—";
+        document.getElementById("highest-revenue").textContent = "—";
+
+        document.getElementById("highest-revenue-year").textContent =
+            "Unavailable";
+
+        document.getElementById("yearly-story").textContent =
+            "Year-by-year information is unavailable.";
+
+        document.getElementById("company-events").textContent =
+            "Company events are unavailable.";
+
+        document.getElementById("audit-summary").textContent =
+            "The source records could not be loaded, so the audit could not be performed.";
+
+        document.getElementById("audit-details").textContent =
+            "Audit findings are unavailable.";
+
+        document.getElementById("warnings-list").textContent =
+            "Warnings cannot be assessed until valid data is provided.";
+
+        document.getElementById("financial-chart").style.display = "none";
+        document.getElementById("profit-margin-chart").style.display = "none";
     }
 }
+
 
 // Format financial amounts consistently and handle unavailable values safely.
 function formatMoney(value) {
